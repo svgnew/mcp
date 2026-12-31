@@ -1,14 +1,18 @@
 #!/usr/bin/env npx tsx
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createSvgNewMcpServer } from './create-server.js';
+import { AgentConnection, serviceOrigin } from './connection.js';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
-const apiKey = process.env.SVG_NEW_API_KEY;
-if (!apiKey) {
-  console.error('SVG_NEW_API_KEY environment variable is required');
-  process.exit(1);
-}
-
-const server = createSvgNewMcpServer(apiKey, process.env.SVG_NEW_API_URL || 'https://svg.new');
+const apiBase = serviceOrigin(process.env.SVG_NEW_API_URL || undefined);
+// Only the production origin may read/write the user's default credentials.
+const directory = apiBase === 'https://svg.new' ? join(homedir(), '.config', 'svg.new') : undefined;
+const server = createSvgNewMcpServer(
+  process.env.SVG_NEW_API_KEY || new AgentConnection(apiBase, directory),
+  apiBase,
+  { direct: true }
+);
 server.connect(new StdioServerTransport()).catch((error) => {
   console.error('MCP server error:', error);
   process.exit(1);

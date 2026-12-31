@@ -1,37 +1,28 @@
 {
   "name": "@svgnew/mcp",
-  "version": "1.3.1",
-  "description": "MCP server for svg.new — AI-powered image to SVG vectorization",
-  "main": "src/server.ts",
-  "bin": {
-    "mcp": "bin/cli.js"
-  },
+  "version": "1.4.0",
+  "mcpName": "io.github.svgnew/mcp",
+  "description": "Create, trace, edit and download SVGs with SVG.new from an MCP client.",
+  "main": "dist/server.js",
+  "bin": { "mcp": "bin/cli.js" },
+  "files": ["bin/cli.js", "dist/*.js", "server.json"],
+  "engines": { "node": ">=20" },
   "scripts": {
-    "start": "tsx src/server.ts"
+    "start": "node bin/cli.js",
+    "build": "tsc",
+    "prepack": "npm run build"
   },
-  "keywords": [
-    "mcp",
-    "svg",
-    "vectorize",
-    "claude",
-    "ai-agent",
-    "model-context-protocol"
-  ],
-  "author": "svg.new <contact@svg.new>",
+  "keywords": ["mcp", "svg", "vectorize", "ai-agent", "model-context-protocol"],
+  "author": "SVG.new <contact@svg.new>",
   "license": "MIT",
-  "homepage": "https://svg.new",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/svgnew/mcp.git"
-  },
+  "homepage": "https://svg.new/mcp",
+  "repository": { "type": "git", "url": "git+https://github.com/svgnew/mcp.git" },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
-    "tsx": "^4.0.0",
-    "zod": "^3.23.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "typescript": "^5.0.0"
-  },
-  "mcpName": "io.github.svgnew/mcp"
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3"
+  }
 }
