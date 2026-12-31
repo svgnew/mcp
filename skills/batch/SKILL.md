@@ -1,26 +1,12 @@
 ---
 name: batch
-description: "Batch vectorize multiple images to SVG at once. Triggers on: batch vectorize, convert all images, bulk svg, vectorize folder, batch convert."
+description: "Trace multiple images, recover incomplete SVG batches or bundle saved designs as an icon sprite or ZIP with SVG New."
 ---
 
-# Batch Vectorize Images
+# Work with multiple SVGs
 
-Vectorize several images in one batch job.
-
-## Before you start
-
-Use the svg.new MCP tools from this plugin (named `mcp__plugin_svg-vectorizer_svg-new__*`, or `mcp__svgnew__*` if the user connected the server directly). They sign in with the user's svg.new account, so no API key is involved. If the tools are missing or say sign-in is needed, ask the user to run `/mcp`, pick the svg.new server and choose **Authenticate**.
-
-Don't fall back to a local tracer (vtracer, potrace) unless the user asks for one.
-
-## Steps
-
-1. Find the images. Glob for files if the user names a folder or pattern. A batch holds up to 10 images; split larger sets into several batches.
-2. Call `batch_vectorize` with the images as `image_urls` (public links), `images` (base64 data URLs, for small files) or `upload_ids` (files uploaded with `create_upload`, up to 20 MB each). These can be mixed.
-3. Note the batch ID it returns, then call `get_batch_status` every few seconds until the status is `completed` or `failed`.
-4. For each completed item, download its SVG from the link `get_batch_status` lists (valid for one hour) with `curl -sL -o <name>.svg "<link>"`, next to the original image.
-5. Report how many succeeded and failed. Items can fail on their own without failing the batch.
-
-## Notes
-
-- Each image costs 1 credit. If the account runs short, the batch is refused before it starts.
+1. Identify only the requested images or revisions. For existing designs, skip tracing. If names are ambiguous, compare up to four saved designs with `list_vectorizations` and `preview: true`.
+2. Submit at most ten images per batch. Use `batch_vectorize_files` for attachments or `batch_vectorize` for `image_urls`, small inline `images` or hosted `upload_ids`. Align returned indices with the order of submission. Use a UUID as `operation_id`. Each successfully traced image costs one credit.
+3. Read the returned items immediately. For pending work call `get_batch_status` with the batch ID. Reuse the original UUID and the same inputs after an interrupted request. Never rerun successful items. For failures, correct just the affected inputs and submit them with a new UUID.
+4. Use `download_svg` with saved IDs for individual files or to renew links. For an icon set, call `export_icon_set` with `icons` containing up to ten pairs of `id` and distinct PascalCase `name` values. Choose `sprite` or `zip`. A ZIP includes SVGs, React components, a TypeScript index and a sprite.
+5. Save to the destination the user requested when supported. Keep signed links private, check the returned digest and report any unresolved items. Avoid overwriting user files without permission.

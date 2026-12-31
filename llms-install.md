@@ -1,21 +1,17 @@
-# Installing the SVG.new MCP server
+# Connect an agent to SVG New
 
-Instructions for an AI agent, such as Cline, that sets up this server for a user.
+Use the user's existing connection when possible. Ask before changing their client configuration. Keep the requested task, images and target filename in mind across sign-in. Never ask for credentials in chat or put them in a repository.
 
-SVG.new converts PNG, JPG and WebP images to SVG, and can recolor an SVG, reduce its colors or remove its background. Vectorizing and removing a background use credits from the user's SVG.new account. Recoloring, reducing colors, checking a batch and listing past vectorizations are free.
+## Hosted connection
 
-There are two ways to connect. Use option 1 unless the user asks for a local server.
-
-## Option 1: the hosted server (sign in, nothing to install)
-
-The server runs at `https://svg.new/api/mcp` over Streamable HTTP. Add it to `cline_mcp_settings.json`:
+Add this entry to a Streamable HTTP client. Cline uses the following shape in `cline_mcp_settings.json`.
 
 ```json
 {
   "mcpServers": {
     "svg-new": {
       "type": "streamableHttp",
-      "url": "https://svg.new/api/mcp",
+      "url": "https://svg.new/api/mcp/agent",
       "disabled": false,
       "autoApprove": []
     }
@@ -23,61 +19,27 @@ The server runs at `https://svg.new/api/mcp` over Streamable HTTP. Add it to `cl
 }
 ```
 
-The server answers `401` until the user signs in. Clients that support OAuth find the sign-in from `https://svg.new/.well-known/oauth-protected-resource` and register themselves (dynamic client registration). The user signs in with their SVG.new account in the browser, or creates one. No API key is needed.
+A 401 response prompts the client to discover OAuth. The user signs up or signs in on SVG.new and approves access in a browser. Directory integrations use `https://svg.new/api/mcp` and their own approved inventory. Respect that inventory.
 
-If the client can't sign in this way, use an API key in a header instead:
+## Local connection
 
-1. Ask the user to create an API key at https://svg.new/account. Keys start with `svk_` and are shown once.
-2. Add the header to the same entry:
+Use Node.js 20 or later and merge this into the client's MCP configuration.
 
 ```json
 {
   "mcpServers": {
-    "svg-new": {
-      "type": "streamableHttp",
-      "url": "https://svg.new/api/mcp",
-      "headers": { "Authorization": "Bearer svk_your_key_here" },
-      "disabled": false,
-      "autoApprove": []
-    }
+    "svg-new": { "command": "npx", "args": ["-y", "@svgnew/mcp"] }
   }
 }
 ```
 
-## Option 2: the local server from npm (API key)
+After restarting the client, use `preview_svg` with explicit paths for a temporary offline draft. To connect, call `register_account` and show the public link and eight-character code. The user completes approval on SVG.new. Call `get_account` in the same conversation and resume the task. Stop on denial. Never expose a device code. An existing `SVG_NEW_API_KEY` in the runtime's secure configuration is optional.
 
-This runs `@svgnew/mcp` over stdio with `npx`, so it needs Node.js 18 or later. It needs an API key from https://svg.new/account.
+## Finish the task
 
-```json
-{
-  "mcpServers": {
-    "svg-new": {
-      "command": "npx",
-      "args": ["-y", "@svgnew/mcp"],
-      "env": { "SVG_NEW_API_KEY": "svk_your_key_here" },
-      "disabled": false,
-      "autoApprove": []
-    }
-  }
-}
-```
+- Draw original artwork with `create_svg`. Trace an image with `vectorize` or a host attachment with `vectorize_file`. Each successful trace costs one credit. Supply a UUID as `operation_id` before paid work. Reuse the same UUID with identical inputs after a timeout.
+- Use `list_vectorizations` to find a named revision. `inspect_svg` previews the saved design. `edit_svg` makes a copy, so keep its new ID.
+- Use `check_svg` at small sizes. Download the chosen revision using `download_svg`. For code, choose `export_asset` with `format: "react_tsx"` or use `export_icon_set` for a sprite or ZIP.
+- Treat signed links as private. Save only where the user wants a file. Check the write before claiming success. Renew an expired link using the same revision ID.
 
-Ask the user for the key and put it in `env`. Don't write it into project files or commit it.
-
-The local server has the same tools as the hosted one except `create_upload`, so images go in as a base64 data URL (`image`, up to about 100 KB) or a public HTTPS link (`image_url`, up to 20 MB).
-
-## Check that it works
-
-Call `list_vectorizations`. It is free and read-only. It returns the account's recent vectorizations, or "No vectorizations found." for a new account. An error that says the key or token is invalid means sign-in or the key needs fixing.
-
-## Tools
-
-- `vectorize`, `vectorize_file`: convert an image to SVG (1 credit)
-- `batch_vectorize`, `batch_vectorize_files`: up to 10 images in one batch (1 credit each); `get_batch_status` checks progress
-- `recolor_svg`: map old colors to new ones
-- `simplify_svg`: reduce an SVG to at most N colors
-- `remove_background`, `remove_background_file`: remove an SVG's background using its original image (1 credit)
-- `create_upload`: an upload link for a local image up to 20 MB (hosted server only)
-- `list_vectorizations`: recent vectorizations
-
-Large results come back as one-hour download links. Save them with `curl -sL -o output.svg "<link>"`.
+[Setup](https://svg.new/mcp#setup) · [Registration](https://svg.new/agent-registration.md) · [Tool guide](https://svg.new/skill.md)

@@ -2,7 +2,7 @@
 
 Cursor plugin that connects the agent to the hosted [SVG.new](https://svg.new) MCP server at `https://svg.new/api/mcp`.
 
-The agent can convert PNG, JPG and WebP images to SVG, recolor an SVG, reduce its colors or remove its background, and list the account's recent conversions.
+Trace PNG, JPEG and WebP images, edit saved SVGs and export React components, PNGs or icon sets.
 
 ## Install
 
@@ -22,30 +22,12 @@ The agent can convert PNG, JPG and WebP images to SVG, recolor an SVG, reduce it
 }
 ```
 
-Sign-in is OAuth. The server answers `401` until you sign in, and Cursor finds the sign-in page from `https://svg.new/.well-known/oauth-protected-resource`. To use an API key instead, create one at [svg.new/account](https://svg.new/account) and add `"headers": { "Authorization": "Bearer svk_..." }` to the entry.
+Sign-in is OAuth. The server answers `401` until you sign in, and Cursor finds the sign-in page from `https://svg.new/.well-known/oauth-protected-resource`. Keep credentials out of prompts and project files.
 
-## Tools
+## Try it
 
-| Tool | What it does | Cost |
-|------|--------------|------|
-| `vectorize`, `vectorize_file` | Convert an image to SVG | 1 credit |
-| `batch_vectorize`, `batch_vectorize_files` | Convert up to 10 images in one batch | 1 credit each |
-| `get_batch_status` | Check a batch's progress | Free |
-| `recolor_svg` | Map old colors to new ones | Free |
-| `simplify_svg` | Reduce an SVG to at most N colors | Free |
-| `remove_background`, `remove_background_file` | Remove an SVG's background using its original image | 1 credit |
-| `create_upload` | Get an upload link for a local image up to 20 MB | Free |
-| `list_vectorizations` | List recent vectorizations | Free |
+“Trace this logo, check it at icon sizes on light and dark backgrounds, then export the approved version as Logo.tsx.”
 
-Free accounts get 1 vectorization a day. Large results come back as one-hour download links.
+Use `create_svg` for original paths, `vectorize` for raster artwork, and `inspect_svg` to preview it. `edit_svg` saves a separate version. Export the returned ID with `download_svg`, `export_asset` or `export_icon_set`. Each successful trace or background removal costs one credit. Saving paths, inspecting, editing saved files and exporting use no credits.
 
-## Links
-
-- [Setup for other clients](https://svg.new/mcp)
-- [Pricing](https://svg.new/pricing)
-- [Privacy](https://svg.new/privacy)
-- Support: contact@svg.new
-
-## License
-
-MIT
+[Supported tools](https://svg.new/mcp) · [Account and privacy](https://svg.new/privacy)

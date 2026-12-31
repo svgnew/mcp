@@ -1,8 +1,8 @@
 {
   "name": "@svgnew/mcp",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "mcpName": "io.github.svgnew/mcp",
-  "description": "Create, trace, edit and download SVGs with SVG.new from an MCP client.",
+  "description": "Trace and edit SVGs, check icon legibility and export React components, PNGs or icon sets from MCP.",
   "main": "dist/server.js",
   "bin": { "mcp": "bin/cli.js" },
   "files": ["bin/cli.js", "dist/*.js", "server.json"],
@@ -12,13 +12,14 @@
     "build": "tsc",
     "prepack": "npm run build"
   },
-  "keywords": ["mcp", "svg", "vectorize", "ai-agent", "model-context-protocol"],
+  "keywords": ["mcp", "svg", "vectorize", "react", "icons", "ai-agent", "model-context-protocol"],
   "author": "SVG.new <contact@svg.new>",
   "license": "MIT",
   "homepage": "https://svg.new/mcp",
   "repository": { "type": "git", "url": "git+https://github.com/svgnew/mcp.git" },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@resvg/resvg-js": "^2.6.2",
     "zod": "^3.25.76"
   },
   "devDependencies": {

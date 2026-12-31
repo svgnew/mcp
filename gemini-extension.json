@@ -1,7 +1,7 @@
 {
   "name": "svg-new",
-  "version": "1.3.1",
-  "description": "Convert PNG, JPG and WebP to SVG. Recolor an SVG, reduce its colors or remove its background.",
+  "version": "1.5.0",
+  "description": "Trace PNG, JPEG and WebP images, edit saved SVGs and export React components, PNGs or icon sets.",
   "mcpServers": {
     "svg-new": {
       "httpUrl": "https://svg.new/api/mcp"

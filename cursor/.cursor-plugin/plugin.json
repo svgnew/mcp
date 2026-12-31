@@ -1,8 +1,8 @@
 {
   "name": "svg-new",
-  "displayName": "SVG.new",
-  "version": "1.0.0",
-  "description": "Convert PNG, JPG and WebP to SVG. Recolor an SVG, reduce its colors or remove its background.",
+  "displayName": "SVG New",
+  "version": "1.5.0",
+  "description": "Trace PNG, JPEG and WebP images, edit saved SVGs and export React components, PNGs or icon sets.",
   "author": {
     "name": "SVG.new",
     "email": "contact@svg.new"

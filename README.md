@@ -2,6 +2,10 @@
 
 Create editable SVGs, trace PNG, JPEG and WebP images, preview and edit copies, and download files from an MCP client.
 
+## Try a local preview
+
+Ask “Draw a sailboat using paths and show me a local preview without saving it.” The stdio tool `preview_svg` renders up to 32 paths on this computer. It needs no account, makes no network calls and stores no files. Connect to save a design, use a model or work with history.
+
 ## Connect
 
 Use Node.js 20+ and merge this server into your client's MCP configuration.
@@ -24,10 +28,16 @@ Prefer a hosted connection? Add `https://svg.new/api/mcp/agent` as a Streamable 
 
 “Draw a two-color sailboat with vector paths. Show me a preview, change the sail to blue, resize a copy to 64 pixels and save it as sailboat.svg.”
 
-- `create_svg` saves original paths. `generate_svg` sends a short design brief to Replicate and traces the result for one credit on success.
+- `create_svg` saves original paths. Give it a short `name` to find it later. `generate_svg` sends a short design brief to Replicate and traces the result for one credit on success.
 - `vectorize` traces an image for one credit. Supply a public HTTPS image URL or a small base64 data URL. Hosted clients can also use `create_upload`.
 - `list_vectorizations`, `inspect_svg`, `edit_svg` and `download_svg` work with saved IDs. Each edit preserves the original. Downloads last one hour and can be renewed. These calls use no credits.
+- Use `list_vectorizations` with `query`, UTC dates `since` and `before` or a parent `source_id`. Set `preview: true` to see up to four matching revisions.
+- `check_svg` tests the selected version at 16, 24 and 32 pixels on light and dark backgrounds. Request a preview to see the results.
+- `export_asset` produces `react_tsx`, `optimized_svg` or `png`. For example, ask “Export that version as a React component called Sailboat. Keep the original colors and show me a preview.” Use `currentColor` for monochrome icons only.
+- `export_icon_set` bundles up to ten named revisions as a sprite or a ZIP of SVGs, TSX components, a TypeScript index and the sprite. These checks and exports use no credits. Treat signed links as private and renew expired files with the same IDs.
 - `recolor_svg` and `simplify_svg` work on SVG text or links. `remove_background` also takes the original image. Use `batch_vectorize` and `get_batch_status` for up to 10 images.
+- Traces normally return a one-hour link. Use `output: "inline"` for source or `"auto"` for source up to 64 KiB. Batches include item IDs and failures. Poll unfinished jobs only. Resubmit failed items separately after correcting them.
+- Supply an `operation_id` UUID before a paid operation. After a timeout, reuse that UUID and the same input to recover a saved result without another debit. Use a new UUID for new work.
 - When requested, `get_billing_options` lists terms and prices. `create_checkout` prepares a review link. Only you can confirm payment on Stripe. `get_checkout_status` checks when it has been applied.
 
 [Registration guide](https://svg.new/agent-registration.md) · [API](https://svg.new/developers) · [Privacy](https://svg.new/privacy)

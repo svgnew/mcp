@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.svgnew/mcp",
-  "title": "SVG.new",
-  "description": "Create SVGs from paths, trace images, edit shapes and colors and download saved designs.",
-  "version": "1.4.0",
+  "title": "SVG New",
+  "description": "Trace, edit and check SVGs, then export React components, PNGs, sprites or icon sets.",
+  "version": "1.5.0",
   "websiteUrl": "https://svg.new/mcp",
   "icons": [
     {
@@ -26,7 +26,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@svgnew/mcp",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "transport": {
         "type": "stdio"
       },
