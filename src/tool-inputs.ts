@@ -234,7 +234,7 @@ export const setFields = {
     .describe('Saved revisions with distinct names. The names become filenames and symbol IDs.'),
   format: z
     .enum(['zip', 'sprite'])
-    .describe('ZIP includes individual SVGs, React TSX files, an index and a sprite.'),
+    .describe('ZIP includes SVGs, React TSX, an index, a sprite and a brand kit. The first design sets the palette for matching copies.'),
   size: assetSize,
   color_mode: colorMode,
 };

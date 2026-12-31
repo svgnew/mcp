@@ -1014,7 +1014,7 @@ export function createSvgNewMcpServer(
     {
       title: 'Export an SVG sprite or icon ZIP',
       description:
-        'Combine 1 to 10 named saved revisions in a sprite or ZIP. A ZIP includes SVGs, React TSX, a module index and a sprite. Set size for consistent dimensions. No credits.',
+        'Combine up to 10 named saved designs as a sprite or ZIP. The ZIP includes SVGs, React TSX, an index, a sprite and a brand kit. Put the palette reference first for matching copies on a square grid. No credits.',
       inputSchema: setFields,
       annotations: {
         title: 'Export an SVG sprite or icon ZIP',

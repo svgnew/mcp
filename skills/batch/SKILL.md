@@ -1,6 +1,6 @@
 ---
 name: batch
-description: "Trace multiple images, recover incomplete SVG batches or bundle saved designs as an icon sprite or ZIP with SVG New."
+description: "Trace multiple images, recover incomplete batches or export matching icons, a sprite and a brand kit with SVG New."
 ---
 
 # Work with multiple SVGs
@@ -10,3 +10,4 @@ description: "Trace multiple images, recover incomplete SVG batches or bundle sa
 3. Read the returned items immediately. For pending work call `get_batch_status` with the batch ID. Reuse the original UUID and the same inputs after an interrupted request. Never rerun successful items. For failures, correct just the affected inputs and submit them with a new UUID.
 4. Use `download_svg` with saved IDs for individual files or to renew links. For an icon set, call `export_icon_set` with `icons` containing up to ten pairs of `id` and distinct PascalCase `name` values. Choose `sprite` or `zip`. A ZIP includes SVGs, React components, a TypeScript index and a sprite.
 5. Save to the destination the user requested when supported. Keep signed links private, check the returned digest and report any unresolved items. Avoid overwriting user files without permission.
+6. For a brand kit, use `export_icon_set` with `format: "zip"`. Put the palette reference first in the ZIP. The root files keep the requested colors. The `brand/` folder contains matched SVG and React copies, a matching sprite, `tokens.css`, `kit.json` and a light/dark preview. The kit uses a square grid of `size` pixels (default 24). Masks, translucent paints and designs with more than 12 inks keep their colors. Check `kit.json` for exceptions.
