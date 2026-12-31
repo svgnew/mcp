@@ -1,7 +1,7 @@
 {
   "name": "svg-new",
-  "version": "1.5.0",
-  "description": "Trace PNG, JPEG and WebP images, edit saved SVGs and export React components, PNGs or icon sets.",
+  "version": "1.5.1",
+  "description": "Convert images to SVG, create icons and export React components.",
   "author": {
     "name": "svg.new",
     "url": "https://svg.new"
@@ -13,8 +13,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "SVG New",
-    "shortDescription": "Trace, edit and export SVGs",
-    "longDescription": "Preview paths locally, connect with browser approval, trace images and edit saved designs. Export SVGs, PNGs, React TSX components or a sprite and ZIP of named icons.",
+    "shortDescription": "Convert images to SVG & React",
+    "longDescription": "Convert PNG, JPG and WebP images into editable SVG vector paths. Create logos and icons, remove backgrounds, recolor artwork and simplify palettes. Preview your designs, edit saved versions and download SVGs, transparent PNGs, React TypeScript components or complete icon sets with matching colors.",
     "category": "Productivity",
     "capabilities": ["Read", "Write"],
     "websiteURL": "https://svg.new",

@@ -1,8 +1,8 @@
 {
   "name": "@svgnew/mcp",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "mcpName": "io.github.svgnew/mcp",
-  "description": "Trace and edit SVGs, check icon legibility and export React components, PNGs or icon sets from MCP.",
+  "description": "Convert images to SVG, create icons and export React components.",
   "main": "dist/server.js",
   "bin": { "mcp": "bin/cli.js" },
   "files": ["bin/cli.js", "dist/*.js", "server.json"],

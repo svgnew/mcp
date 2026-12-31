@@ -1,7 +1,7 @@
 {
   "name": "svg-new",
-  "version": "1.5.0",
-  "description": "Trace PNG, JPEG and WebP images, edit saved SVGs and export React components, PNGs or icon sets.",
+  "version": "1.5.1",
+  "description": "Convert images to SVG, create icons and export React components.",
   "mcpServers": {
     "svg-new": {
       "httpUrl": "https://svg.new/api/mcp"

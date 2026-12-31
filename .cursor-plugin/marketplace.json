@@ -11,7 +11,7 @@
     {
       "name": "svg-new",
       "source": "cursor",
-      "description": "Trace PNG, JPEG and WebP images, edit saved SVGs and export React components, PNGs or icon sets."
+      "description": "Convert images to SVG, create icons and export React components."
     }
   ]
 }

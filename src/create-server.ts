@@ -232,7 +232,7 @@ type SvgOutput = {
   metadata?: { credits_remaining?: number };
 };
 
-export const SVG_SERVER_INFO = { name: 'svg-new', title: 'SVG New', version: '1.5.0' };
+export const SVG_SERVER_INFO = { name: 'svg-new', title: 'SVG New', version: '1.5.1' };
 
 export function mcpInstructions(direct: boolean, uploadsAvailable: boolean, connection = false) {
   return (
@@ -242,11 +242,16 @@ export function mcpInstructions(direct: boolean, uploadsAvailable: boolean, conn
     (direct
       ? 'For a new design from text use generate_svg (one credit). Return the SVG or download link and the editor link. Only discuss billing when asked. State the total and any renewal before preparing a checkout the user chose. The user must open the review link and pay personally. Never collect payment details, enter them or submit payment for the user. '
       : '') +
-    'Trace a supplied PNG, JPEG or WebP with vectorize_file for attachments or vectorize for a public HTTPS image_url up to 20 MB or a small base64 data URL. Use create_svg for original vector paths. Find saved designs with list_vectorizations. Use the saved ID to inspect_svg, edit_svg or download_svg. Edits save a new copy. Use the new ID for subsequent edits or downloads. Check icon sizes with check_svg. For React components, PNGs and optimized SVGs use export_asset. For a sprite or ZIP use export_icon_set. ' +
-    'Trace once per source. Tracing and background removal each cost one credit per image. Reuse the same operation_id if a paid request times out. Drawing, inspection, editing saved designs, checks, exports and downloads use no credits. ' +
+    'For PNG, JPEG or WebP tracing, use vectorize_file or batch_vectorize_files with the file input the client exposes. ' +
+    'For a path, use the actual absolute path. For a file object, use the host-provided file_id and download_url. Use vectorize for a public HTTPS image_url up to 20 MB or exact bytes as a small base64 data URL. ' +
     (uploadsAvailable
-      ? 'For local images up to 20 MB, use create_upload and pass the upload_id. '
+      ? 'If the client can read a local file but the attachment tool cannot take it, use create_upload for up to 20 MB, then vectorize with upload_id. '
       : '') +
+    'If all you have is an image preview, ask for a usable file or public link. Never guess file references or redraw a trace. ' +
+    'Use create_svg for original vector paths. Find saved designs with list_vectorizations. Use the saved ID to inspect_svg, edit_svg or download_svg. Edits save a new copy. ' +
+    'Use the new ID for subsequent edits or downloads. Check icon sizes with check_svg. ' +
+    'Export a known revision with export_asset for React, PNG or optimized SVG. For a known monochrome icon that should inherit text color, one SVG or React export with color_mode="currentColor" works in both light and dark themes. For a sprite or ZIP use export_icon_set. ' +
+    'Trace once per source. Tracing and background removal each cost one credit per image. Reuse the same operation_id if a paid request times out. Drawing, inspection, editing saved designs, checks, exports and downloads use no credits. ' +
     'Use recolor_svg or simplify_svg for unsaved SVG text or an svg_url. Request output "url" for a one-hour download link. When asked to download, save the file if the client supports it or provide the link to the user.'
   );
 }
@@ -738,7 +743,7 @@ export function createSvgNewMcpServer(
     {
       title: 'Vectorize an attached image',
       description:
-        'Trace one attached PNG, JPEG or WebP into editable SVG paths using the host’s file reference. Use vectorize for a public image URL and batch_vectorize_files for multiple attachments. Costs one credit.',
+        'Trace one attached image. Follow the file input schema. For a path, use the actual absolute path. For an object, use the host-provided file_id and download_url. A preview or name alone is insufficient. Use vectorize for a public image URL and batch_vectorize_files for multiple images. Costs one credit.',
       inputSchema: {
         file: imageFileSchema,
         smooth: smoothSchema,
@@ -802,7 +807,7 @@ export function createSvgNewMcpServer(
     {
       title: 'Create an SVG from vector paths',
       description:
-        'Compose an icon, logo or diagram from explicit SVG path data. Renders and saves a new editable design to this account. Uses no credits or external image model.',
+        'Draw an original icon, logo or diagram from explicit vector paths. Saves a new editable design for free. Never use this to trace or recreate a supplied raster from a visual guess. For a trace, use the original file with a vectorization tool. If only a preview is available, ask for the file or its URL. Redraw existing artwork only when the user explicitly asks for an approximation.',
       inputSchema: { ...createFields, output: outputSchema },
       annotations: {
         title: 'Create an SVG from vector paths',
@@ -996,7 +1001,7 @@ export function createSvgNewMcpServer(
     {
       title: 'Export a saved SVG as React, PNG or optimized SVG',
       description:
-        'Export an owned revision to a TypeScript React component with SVG props and instance-safe IDs, a transparent PNG, or an optimized SVG. The private file lasts one hour. Set inline for small source files. No credits.',
+        'Export a saved design by ID as a TypeScript React component with SVG props and instance-safe IDs, an optimized SVG or a transparent PNG. For a monochrome icon that follows CSS text color, use currentColor with optimized_svg or react_tsx. Otherwise preserve the colors. The private link lasts one hour. Set inline for small source files. No credits.',
       inputSchema: exportFields,
       annotations: {
         title: 'Export a saved SVG as React, PNG or optimized SVG',
@@ -1244,7 +1249,7 @@ export function createSvgNewMcpServer(
     {
       title: 'Vectorize attached images as a batch',
       description:
-        'Trace up to 10 attached PNG, JPEG or WebP files. Returns indexed results or a job to check with get_batch_status. Each successful image costs one credit.',
+        'Trace up to 10 attached PNG, JPEG or WebP images. Use each actual absolute path if the client accepts paths, or each host-provided file_id and download_url if it accepts objects. Returns indexed results or a job to check with get_batch_status. Each successful image costs one credit.',
       inputSchema: {
         files: z.array(imageFileSchema).min(1).max(10),
         smooth: smoothSchema,
