@@ -37,8 +37,9 @@ After restarting the client, use `preview_svg` with explicit paths for a tempora
 
 ## Finish the task
 
-- Draw original artwork with `create_svg`. Trace an image with `vectorize` or a host attachment with `vectorize_file`. Follow the client’s file schema. Use the actual absolute path for a path input or the host-provided `file_id` and `download_url` for a file object. If only a preview is visible, ask for the file or a public link. Never guess a file reference or redraw a trace. Each successful trace costs one credit. Supply a UUID as `operation_id` before paid work. Reuse the same UUID with identical inputs after a timeout.
-- Use `list_vectorizations` to find a named revision. `inspect_svg` previews the saved design. `edit_svg` makes a copy, so keep its new ID.
+- Convert a PNG, JPEG or WebP into an editable SVG. Use `vectorize_file` for an attachment or `vectorize` with `image_url` for a public HTTPS link. Follow the client’s file schema. Use the actual absolute path for a path input or the host-provided `file_id` and `download_url` for a file object. If only a preview is visible, ask for the file or a public link. Never guess a file reference or redraw a trace. Each successful trace costs one credit. Supply a UUID as `operation_id` before paid work. Reuse the same UUID with identical inputs after a timeout.
+- Return the SVG or its one-hour `svg_url` and its `edit_url`. Use `download_svg` to renew a link without tracing again. For 2–10 images, call `batch_vectorize_files` or `batch_vectorize` without `output`. Match results to inputs by index and check `get_batch_status` only while work is pending.
+- Draw new artwork with `create_svg`. Use `list_vectorizations` to find a named revision. `inspect_svg` previews the saved design. `edit_svg` makes a copy, so keep its new ID.
 - Use `check_svg` at small sizes. Download the chosen revision using `download_svg`. For code, choose `export_asset` with `format: "react_tsx"` or use `export_icon_set` for a sprite or ZIP. For a monochrome icon that should inherit text color in light and dark themes, use `color_mode: "currentColor"` with `optimized_svg` or `react_tsx`. Otherwise preserve the colors.
 - Treat signed links as private. Save only where the user wants a file. Check the write before claiming success. Renew an expired link using the same revision ID.
 

@@ -1,8 +1,8 @@
 {
   "name": "@svgnew/mcp",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "mcpName": "io.github.svgnew/mcp",
-  "description": "Convert images to SVG, create icons and export React components.",
+  "description": "Convert PNG, JPEG and WebP images into editable SVGs you can download.",
   "main": "dist/server.js",
   "bin": { "mcp": "bin/cli.js" },
   "files": ["bin/cli.js", "dist/*.js", "server.json"],
@@ -12,7 +12,7 @@
     "build": "tsc",
     "prepack": "npm run build"
   },
-  "keywords": ["mcp", "svg", "vectorize", "react", "icons", "ai-agent", "model-context-protocol"],
+  "keywords": ["mcp", "svg", "vectorize", "png-to-svg", "image-to-svg", "react", "icons", "ai-agent", "model-context-protocol"],
   "author": "SVG.new <contact@svg.new>",
   "license": "MIT",
   "homepage": "https://svg.new/mcp",

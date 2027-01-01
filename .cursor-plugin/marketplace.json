@@ -5,13 +5,13 @@
     "email": "contact@svg.new"
   },
   "metadata": {
-    "description": "Create, trace, edit and export SVGs in Cursor with SVG New."
+    "description": "Convert images to editable SVGs in Cursor with SVG New."
   },
   "plugins": [
     {
       "name": "svg-new",
       "source": "cursor",
-      "description": "Convert images to SVG, create icons and export React components."
+      "description": "Convert PNG, JPEG and WebP images into editable SVGs you can download."
     }
   ]
 }

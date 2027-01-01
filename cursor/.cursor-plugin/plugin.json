@@ -1,8 +1,8 @@
 {
   "name": "svg-new",
   "displayName": "SVG New",
-  "version": "1.5.1",
-  "description": "Convert images to SVG, create icons and export React components.",
+  "version": "1.5.2",
+  "description": "Convert PNG, JPEG and WebP images into editable SVGs you can download.",
   "author": {
     "name": "SVG.new",
     "email": "contact@svg.new"

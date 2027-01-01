@@ -1,7 +1,7 @@
 {
   "name": "svg-new",
-  "version": "1.5.1",
-  "description": "Convert images to SVG, create icons and export React components.",
+  "version": "1.5.2",
+  "description": "Convert PNG, JPEG and WebP images into editable SVGs you can download.",
   "author": {
     "name": "svg.new",
     "url": "https://svg.new"
@@ -13,8 +13,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "SVG New",
-    "shortDescription": "Convert images to SVG & React",
-    "longDescription": "Convert PNG, JPG and WebP images into editable SVG vector paths. Create logos and icons, remove backgrounds, recolor artwork and simplify palettes. Preview your designs, edit saved versions and download SVGs, transparent PNGs, React TypeScript components or complete icon sets with matching colors.",
+    "shortDescription": "Convert images to editable SVG",
+    "longDescription": "Turn a PNG, JPEG or WebP into an editable SVG. Attach an image or share a public image link to get a downloadable file and a link to the editor. Convert up to ten images at once, with a separate SVG for each. You can also remove backgrounds, edit a copy and export PNGs, React components or icon sets.",
     "category": "Productivity",
     "capabilities": ["Read", "Write"],
     "websiteURL": "https://svg.new",

@@ -17,12 +17,23 @@ import {
   pathDocument,
 } from './tool-inputs';
 
-const imageFileSchema = z.object({
-  download_url: z.string(),
-  file_id: z.string(),
-  mime_type: z.string().optional(),
-  file_name: z.string().optional(),
-});
+const attachmentHelp =
+  'Use the file_id and download_url supplied by the client. If unavailable, ask for the original file or a public HTTPS image link.';
+const attachmentError = { required_error: attachmentHelp, invalid_type_error: attachmentHelp };
+const imageFileSchema = z.object(
+  {
+    download_url: z.string(attachmentError).refine((value) => {
+      // Reject previews and local paths before deriving a retry key or submitting a batch.
+      if (!URL.canParse(value)) return false;
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.port && !url.username && !url.password;
+    }, attachmentHelp),
+    file_id: z.string(attachmentError),
+    mime_type: z.string().optional(),
+    file_name: z.string().optional(),
+  },
+  attachmentError
+);
 
 const operationId = z
   .string()
@@ -232,28 +243,24 @@ type SvgOutput = {
   metadata?: { credits_remaining?: number };
 };
 
-export const SVG_SERVER_INFO = { name: 'svg-new', title: 'SVG New', version: '1.5.1' };
+export const SVG_SERVER_INFO = { name: 'svg-new', title: 'SVG New', version: '1.5.2' };
 
 export function mcpInstructions(direct: boolean, uploadsAvailable: boolean, connection = false) {
-  return (
-    (connection
-      ? 'If disconnected, use register_account to start signup or sign-in. Show the user the link and code, then check get_account after approval. Never ask for a password, key or payment details. '
-      : '') +
-    (direct
-      ? 'For a new design from text use generate_svg (one credit). Return the SVG or download link and the editor link. Only discuss billing when asked. State the total and any renewal before preparing a checkout the user chose. The user must open the review link and pay personally. Never collect payment details, enter them or submit payment for the user. '
-      : '') +
-    'For PNG, JPEG or WebP tracing, use vectorize_file or batch_vectorize_files with the file input the client exposes. ' +
-    'For a path, use the actual absolute path. For a file object, use the host-provided file_id and download_url. Use vectorize for a public HTTPS image_url up to 20 MB or exact bytes as a small base64 data URL. ' +
-    (uploadsAvailable
-      ? 'If the client can read a local file but the attachment tool cannot take it, use create_upload for up to 20 MB, then vectorize with upload_id. '
-      : '') +
-    'If all you have is an image preview, ask for a usable file or public link. Never guess file references or redraw a trace. ' +
-    'Use create_svg for original vector paths. Find saved designs with list_vectorizations. Use the saved ID to inspect_svg, edit_svg or download_svg. Edits save a new copy. ' +
-    'Use the new ID for subsequent edits or downloads. Check icon sizes with check_svg. ' +
-    'Export a known revision with export_asset for React, PNG or optimized SVG. For a known monochrome icon that should inherit text color, one SVG or React export with color_mode="currentColor" works in both light and dark themes. For a sprite or ZIP use export_icon_set. ' +
-    'Trace once per source. Tracing and background removal each cost one credit per image. Reuse the same operation_id if a paid request times out. Drawing, inspection, editing saved designs, checks, exports and downloads use no credits. ' +
-    'Use recolor_svg or simplify_svg for unsaved SVG text or an svg_url. Request output "url" for a one-hour download link. When asked to download, save the file if the client supports it or provide the link to the user.'
-  );
+  return [
+    'Convert PNG, JPEG or WebP to editable SVG. Use vectorize_file for an attachment or vectorize with image_url for a public HTTPS link. For 2–10 images use batch_vectorize_files or batch_vectorize.',
+    'Follow the file input the client exposes. Use the actual absolute path or the host-provided file_id and download_url. If only a preview is visible, ask for a usable file or public link. Never guess a reference or redraw a trace.',
+    uploadsAvailable &&
+      'If the client can read a local file but cannot attach it, use create_upload, PUT the file, then call vectorize with upload_id.',
+    'When connected, trace directly. Return the SVG or its one-hour svg_url and the edit_url. Use download_svg with the saved ID for a fresh link. Search history only for earlier work.',
+    'Trace once per image. Tracing and background removal each cost one credit per image. Reuse the same operation_id and inputs after a timeout.',
+    'For requested edits keep the new ID. Use color_mode="currentColor" only for monochrome exports that should inherit text color.',
+    connection &&
+      'If disconnected, start register_account. Show the link and code, then call get_account after approval and resume. Never ask for a password or key.',
+    direct &&
+      'Use generate_svg only for a new image from a text brief (one credit). Discuss billing only on request. State the total and renewal before preparing the chosen checkout. Only the user may review and pay. Never collect or submit payment details.',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export function createSvgNewMcpServer(
@@ -343,6 +350,290 @@ export function createSvgNewMcpServer(
         });
       }
     }) as typeof cb);
+
+  registerTool(
+    'vectorize_file',
+    {
+      title: 'Vectorize an attached image',
+      description:
+        'Convert one attached PNG, JPEG or WebP to editable SVG. Use the actual absolute path for a path input or the host-provided file_id and download_url for an object. A preview or filename alone is insufficient. Returns a download link by default. Costs one credit.',
+      inputSchema: {
+        file: imageFileSchema,
+        smooth: smoothSchema,
+        output: traceOutput,
+        operation_id: operationId,
+      },
+      annotations: {
+        title: 'Vectorize an attached image',
+        readOnlyHint: false,
+        openWorldHint: true,
+        destructiveHint: false,
+      },
+      _meta: { 'openai/fileParams': ['file'] },
+    },
+    async ({ file, smooth, output, operation_id }) => {
+      const data = await apiCall('/api/agent/vectorize', {
+        image_url: file.download_url,
+        file_id: file.file_id,
+        operation_id: operation_id ?? attachmentOperation('trace', [file], smooth),
+        ...(smooth && smooth !== 'off' ? { smooth } : {}),
+        output: output ?? 'url',
+      });
+      return await vectorizeResult(data, output);
+    }
+  );
+
+  registerTool(
+    'vectorize',
+    {
+      title: 'Vectorize an image',
+      description:
+        'Convert one PNG, JPEG or WebP to editable SVG from a public HTTPS image_url or base64 data URL in image. For attachments use vectorize_file. Returns a download link by default. Costs one credit.',
+      inputSchema: {
+        ...imageArgs,
+        operation_id: operationId,
+        smooth: smoothSchema,
+        output: traceOutput,
+      },
+      annotations: {
+        title: 'Vectorize an image',
+        readOnlyHint: false,
+        openWorldHint: true,
+        destructiveHint: false,
+      },
+    },
+    async ({ image, image_url, upload_id, smooth, output, operation_id }) => {
+      // References are passed through: the API fetches URLs and reads uploads itself, and
+      // answers with a link when the result is large or when asked.
+      const data = await apiCall('/api/agent/vectorize', {
+        ...imageFields({ image, image_url, upload_id }, uploadsAvailable),
+        operation_id: operation_id ?? upload_id,
+        ...(smooth && smooth !== 'off' ? { smooth } : {}),
+        output: output ?? 'url',
+      });
+      return await vectorizeResult(data, output);
+    }
+  );
+
+  registerTool(
+    'batch_vectorize_files',
+    {
+      title: 'Vectorize attached images as a batch',
+      description:
+        'Trace up to 10 attached PNG, JPEG or WebP images. Use each actual absolute path if the client accepts paths, or each host-provided file_id and download_url if it accepts objects. Returns indexed results or a job to check with get_batch_status. Each successful image costs one credit.',
+      inputSchema: {
+        files: z.array(imageFileSchema).min(1).max(10),
+        smooth: smoothSchema,
+        operation_id: operationId,
+      },
+      annotations: {
+        title: 'Vectorize attached images as a batch',
+        readOnlyHint: false,
+        openWorldHint: true,
+        destructiveHint: false,
+      },
+      _meta: { 'openai/fileParams': ['files'] },
+    },
+    async ({ files, smooth, operation_id }) => {
+      const data = await apiCall('/api/agent/batch', {
+        operation_id: operation_id ?? attachmentOperation('batch', files, smooth),
+        wait_seconds: 8,
+        images: files.map((file) => ({ image_url: file.download_url, file_id: file.file_id })),
+        ...(smooth && smooth !== 'off' ? { smooth } : {}),
+      });
+      return batchResult(data);
+    }
+  );
+
+  registerTool(
+    'batch_vectorize',
+    {
+      title: 'Vectorize images as a batch',
+      description:
+        'Submit multiple images for batch vectorization (up to 10 across base64 data URLs in `images`, public HTTPS links in `image_urls` and uploaded files in `upload_ids`). Returns indexed results or a job to check with get_batch_status. Each successful image costs one credit.',
+      inputSchema: {
+        operation_id: operationId,
+        images: z.array(z.string()).max(10).optional().describe('Base64 image data URLs'),
+        image_urls: z
+          .array(z.string())
+          .max(10)
+          .optional()
+          .describe('Public HTTPS image links the server fetches itself'),
+        upload_ids: z
+          .array(z.string())
+          .max(10)
+          .optional()
+          .describe('Ids of uploaded image files (hosted server only)'),
+        smooth: smoothSchema,
+      },
+      annotations: {
+        title: 'Vectorize images as a batch',
+        readOnlyHint: false,
+        openWorldHint: true,
+        destructiveHint: false,
+      },
+    },
+    async ({ images = [], image_urls = [], upload_ids = [], smooth, operation_id }) => {
+      const total = images.length + image_urls.length + upload_ids.length;
+      if (total === 0 || total > 10) {
+        throw new Error(
+          'Give between 1 and 10 images across `images`, `image_urls` and `upload_ids`'
+        );
+      }
+      if (upload_ids.length && !uploadsAvailable)
+        throw new Error('Uploads are not available on this server; use `images` or `image_urls`');
+      const data = await apiCall('/api/agent/batch', {
+        operation_id,
+        wait_seconds: 8,
+        images: [
+          ...images.map((image) => ({ image })),
+          ...image_urls.map((image_url) => ({ image_url })),
+          ...upload_ids.map((upload_id) => ({ upload_id })),
+        ],
+        ...(smooth && smooth !== 'off' ? { smooth } : {}),
+      });
+      return batchResult(data);
+    }
+  );
+
+  // Tool: get batch status
+  registerTool(
+    'get_batch_status',
+    {
+      title: "Check a batch's progress",
+      description: 'Check the status of a batch vectorization job.',
+      inputSchema: {
+        batch_id: z.string().uuid().describe('Batch job ID returned when the batch was submitted'),
+      },
+      annotations: {
+        title: "Check a batch's progress",
+        readOnlyHint: true,
+        openWorldHint: false,
+        destructiveHint: false,
+      },
+    },
+    async ({ batch_id }) => {
+      const data = await apiGet(`/api/agent/batch/${batch_id}`);
+      return batchResult(data);
+    }
+  );
+
+  // Tool: remove background
+  registerTool(
+    'remove_background',
+    {
+      title: "Remove an SVG's background",
+      description:
+        'Remove the background from an SVG (svg or svg_url) using the original raster image (image, image_url or hosted upload_id). Costs one credit.',
+      inputSchema: {
+        ...svgArgs,
+        ...imageArgs,
+        operation_id: operationId,
+        output: outputSchema,
+      },
+      annotations: {
+        title: "Remove an SVG's background",
+        readOnlyHint: false,
+        openWorldHint: true,
+        destructiveHint: false,
+      },
+    },
+    async ({ svg, svg_url, image, image_url, upload_id, output, operation_id }) => {
+      const data = await apiCall('/api/agent/edit/remove-background', {
+        ...svgFields({ svg, svg_url }),
+        ...imageFields({ image, image_url, upload_id }, uploadsAvailable),
+        operation_id,
+        output: output ?? 'auto',
+      });
+      return svgResult(data);
+    }
+  );
+
+  registerTool(
+    'remove_background_file',
+    {
+      title: 'Remove an SVG background using an attached image',
+      description:
+        'Remove the background from an SVG (svg or svg_url) using the attached original raster image. Costs one credit.',
+      inputSchema: {
+        ...svgArgs,
+        file: imageFileSchema,
+        output: outputSchema,
+        operation_id: operationId,
+      },
+      annotations: {
+        title: 'Remove an SVG background using an attached image',
+        readOnlyHint: false,
+        openWorldHint: true,
+        destructiveHint: false,
+      },
+      _meta: { 'openai/fileParams': ['file'] },
+    },
+    async ({ svg, svg_url, file, output, operation_id }) => {
+      const data = await apiCall('/api/agent/edit/remove-background', {
+        ...svgFields({ svg, svg_url }),
+        image_url: file.download_url,
+        ...(operation_id && { operation_id, file_id: file.file_id }),
+        output: output ?? 'auto',
+      });
+      return svgResult(data);
+    }
+  );
+
+  registerTool(
+    'download_svg',
+    {
+      title: 'Download a saved SVG',
+      description:
+        'Get a fresh one-hour download link for a saved SVG in this account. The link can be shared with the user or saved by the client. Uses no credits.',
+      inputSchema: {
+        id: designId,
+        filename: svgFilename.optional(),
+        inline: z
+          .boolean()
+          .optional()
+          .describe(
+            'Include the SVG as an embedded resource for clients without web access. Up to 64 KiB. Larger files return the link only.'
+          ),
+      },
+      annotations: {
+        title: 'Download a saved SVG',
+        readOnlyHint: true,
+        openWorldHint: false,
+        destructiveHint: false,
+      },
+    },
+    async ({ id, filename, inline }) => {
+      const query = new URLSearchParams();
+      if (filename) query.set('filename', filename);
+      if (options.measureDownload) query.set('measure', 'true');
+      else if (inline) query.set('inline', 'true');
+      const { svg, ...data } = await apiGet(`/api/agent/svg/${id}${query.size ? '?' + query : ''}`);
+      return {
+        structuredContent: data,
+        content: [
+          {
+            type: 'text' as const,
+            text: `Download ${data.filename} (valid for one hour): ${data.svg_url}`,
+          },
+          {
+            type: 'resource_link' as const,
+            uri: data.svg_url,
+            name: data.filename,
+            mimeType: 'image/svg+xml',
+          },
+          ...(inline && svg
+            ? [
+                {
+                  type: 'resource' as const,
+                  resource: { uri: data.svg_url, mimeType: 'image/svg+xml', text: svg },
+                },
+              ]
+            : []),
+        ],
+      };
+    }
+  );
 
   async function accountResult(includeEmail = false) {
     const { email: address, plan, credits_remaining } = await apiGet('/api/agent/account');
@@ -472,7 +763,7 @@ export function createSvgNewMcpServer(
       {
         title: 'Get an upload link for a local image',
         description:
-          'Get an upload URL for sending a local image file to svg.new over HTTP (up to 20 MB) without pasting base64. Returns an upload_id and the curl command that sends the file.',
+          'Use only for a local image you can read when the client cannot attach it. PUT the file (up to 20 MB) to the returned URL before using upload_id. An upload ticket alone does not transfer the file.',
         inputSchema: {},
         annotations: {
           title: 'Get an upload link for a local image',
@@ -705,71 +996,6 @@ export function createSvgNewMcpServer(
     );
   }
 
-  // Tool: vectorize an image
-  registerTool(
-    'vectorize',
-    {
-      title: 'Vectorize an image',
-      description:
-        'Trace a PNG, JPEG or WebP into editable SVG paths. Costs one credit. Give the image inline (`image`, base64 data URL) or as a public HTTPS link (`image_url`).',
-      inputSchema: {
-        ...imageArgs,
-        operation_id: operationId,
-        smooth: smoothSchema,
-        output: traceOutput,
-      },
-      annotations: {
-        title: 'Vectorize an image',
-        readOnlyHint: false,
-        openWorldHint: true,
-        destructiveHint: false,
-      },
-    },
-    async ({ image, image_url, upload_id, smooth, output, operation_id }) => {
-      // References are passed through: the API fetches URLs and reads uploads itself, and
-      // answers with a link when the result is large or when asked.
-      const data = await apiCall('/api/agent/vectorize', {
-        ...imageFields({ image, image_url, upload_id }, uploadsAvailable),
-        operation_id: operation_id ?? upload_id,
-        ...(smooth && smooth !== 'off' ? { smooth } : {}),
-        output: output ?? 'url',
-      });
-      return await vectorizeResult(data, output);
-    }
-  );
-
-  registerTool(
-    'vectorize_file',
-    {
-      title: 'Vectorize an attached image',
-      description:
-        'Trace one attached image. Follow the file input schema. For a path, use the actual absolute path. For an object, use the host-provided file_id and download_url. A preview or name alone is insufficient. Use vectorize for a public image URL and batch_vectorize_files for multiple images. Costs one credit.',
-      inputSchema: {
-        file: imageFileSchema,
-        smooth: smoothSchema,
-        output: traceOutput,
-        operation_id: operationId,
-      },
-      annotations: {
-        title: 'Vectorize an attached image',
-        readOnlyHint: false,
-        openWorldHint: true,
-        destructiveHint: false,
-      },
-      _meta: { 'openai/fileParams': ['file'] },
-    },
-    async ({ file, smooth, output, operation_id }) => {
-      const data = await apiCall('/api/agent/vectorize', {
-        image_url: file.download_url,
-        file_id: file.file_id,
-        operation_id: operation_id ?? attachmentOperation('trace', [file], smooth),
-        ...(smooth && smooth !== 'off' ? { smooth } : {}),
-        output: output ?? 'url',
-      });
-      return await vectorizeResult(data, output);
-    }
-  );
-
   /** An editing result: the SVG text when the API sent it, else its download link. */
   function svgResult(data: SvgOutput, lead?: string) {
     const parts: { type: 'text'; text: string }[] = [];
@@ -912,62 +1138,6 @@ export function createSvgNewMcpServer(
     }
   );
 
-  registerTool(
-    'download_svg',
-    {
-      title: 'Download a saved SVG',
-      description:
-        'Get a fresh one-hour download link for a saved SVG in this account. The link can be shared with the user or saved by the client. Uses no credits.',
-      inputSchema: {
-        id: designId,
-        filename: svgFilename.optional(),
-        inline: z
-          .boolean()
-          .optional()
-          .describe(
-            'Include the SVG as an embedded resource for clients without web access. Up to 64 KiB. Larger files return the link only.'
-          ),
-      },
-      annotations: {
-        title: 'Download a saved SVG',
-        readOnlyHint: true,
-        openWorldHint: false,
-        destructiveHint: false,
-      },
-    },
-    async ({ id, filename, inline }) => {
-      const query = new URLSearchParams();
-      if (filename) query.set('filename', filename);
-      if (options.measureDownload) query.set('measure', 'true');
-      else if (inline) query.set('inline', 'true');
-      const { svg, ...data } = await apiGet(`/api/agent/svg/${id}${query.size ? '?' + query : ''}`);
-      return {
-        structuredContent: data,
-        content: [
-          {
-            type: 'text' as const,
-            text: `Download ${data.filename} (valid for one hour): ${data.svg_url}`,
-          },
-          {
-            type: 'resource_link' as const,
-            uri: data.svg_url,
-            name: data.filename,
-            mimeType: 'image/svg+xml',
-          },
-          ...(inline && svg
-            ? [
-                {
-                  type: 'resource' as const,
-                  resource: { uri: data.svg_url, mimeType: 'image/svg+xml', text: svg },
-                },
-              ]
-            : []),
-        ],
-      };
-    }
-  );
-
-  // Tool: recolor SVG shapes
   function assetResult(data: Record<string, unknown>) {
     const { source, preview_png, ...details } = data;
     const link = String(details.download_url);
@@ -1127,172 +1297,6 @@ export function createSvgNewMcpServer(
         data,
         `Simplified from ${data.colors_before} to ${data.colors_after} colors.`
       );
-    }
-  );
-
-  // Tool: remove background
-  registerTool(
-    'remove_background',
-    {
-      title: "Remove an SVG's background",
-      description:
-        'Remove the background from an SVG (inline or by svg_url) using the original raster image, given inline (`image`), as a public HTTPS link (`image_url`) or as an upload (`upload_id`).',
-      inputSchema: {
-        ...svgArgs,
-        ...imageArgs,
-        operation_id: operationId,
-        output: outputSchema,
-      },
-      annotations: {
-        title: "Remove an SVG's background",
-        readOnlyHint: false,
-        openWorldHint: true,
-        destructiveHint: false,
-      },
-    },
-    async ({ svg, svg_url, image, image_url, upload_id, output, operation_id }) => {
-      const data = await apiCall('/api/agent/edit/remove-background', {
-        ...svgFields({ svg, svg_url }),
-        ...imageFields({ image, image_url, upload_id }, uploadsAvailable),
-        operation_id,
-        output: output ?? 'auto',
-      });
-      return svgResult(data);
-    }
-  );
-
-  registerTool(
-    'remove_background_file',
-    {
-      title: 'Remove an SVG background using an attached image',
-      description:
-        'Remove the background from an SVG (inline or by svg_url) using its original user-supplied raster image. Uses SVG.new credits.',
-      inputSchema: {
-        ...svgArgs,
-        file: imageFileSchema,
-        output: outputSchema,
-        operation_id: operationId,
-      },
-      annotations: {
-        title: 'Remove an SVG background using an attached image',
-        readOnlyHint: false,
-        openWorldHint: true,
-        destructiveHint: false,
-      },
-      _meta: { 'openai/fileParams': ['file'] },
-    },
-    async ({ svg, svg_url, file, output, operation_id }) => {
-      const data = await apiCall('/api/agent/edit/remove-background', {
-        ...svgFields({ svg, svg_url }),
-        image_url: file.download_url,
-        ...(operation_id && { operation_id, file_id: file.file_id }),
-        output: output ?? 'auto',
-      });
-      return svgResult(data);
-    }
-  );
-
-  // Tool: submit batch vectorization
-  registerTool(
-    'batch_vectorize',
-    {
-      title: 'Vectorize images as a batch',
-      description:
-        'Submit multiple images for batch vectorization (up to 10 across base64 data URLs in `images`, public HTTPS links in `image_urls` and uploaded files in `upload_ids`). Returns indexed results or a job to check with get_batch_status. Each successful image costs one credit.',
-      inputSchema: {
-        operation_id: operationId,
-        images: z.array(z.string()).max(10).optional().describe('Base64 image data URLs'),
-        image_urls: z
-          .array(z.string())
-          .max(10)
-          .optional()
-          .describe('Public HTTPS image links the server fetches itself'),
-        upload_ids: z
-          .array(z.string())
-          .max(10)
-          .optional()
-          .describe('Ids of uploaded image files (hosted server only)'),
-        smooth: smoothSchema,
-      },
-      annotations: {
-        title: 'Vectorize images as a batch',
-        readOnlyHint: false,
-        openWorldHint: true,
-        destructiveHint: false,
-      },
-    },
-    async ({ images = [], image_urls = [], upload_ids = [], smooth, operation_id }) => {
-      const total = images.length + image_urls.length + upload_ids.length;
-      if (total === 0 || total > 10) {
-        throw new Error(
-          'Give between 1 and 10 images across `images`, `image_urls` and `upload_ids`'
-        );
-      }
-      if (upload_ids.length && !uploadsAvailable)
-        throw new Error('Uploads are not available on this server; use `images` or `image_urls`');
-      const data = await apiCall('/api/agent/batch', {
-        operation_id,
-        wait_seconds: 8,
-        images: [
-          ...images.map((image) => ({ image })),
-          ...image_urls.map((image_url) => ({ image_url })),
-          ...upload_ids.map((upload_id) => ({ upload_id })),
-        ],
-        ...(smooth && smooth !== 'off' ? { smooth } : {}),
-      });
-      return batchResult(data);
-    }
-  );
-
-  registerTool(
-    'batch_vectorize_files',
-    {
-      title: 'Vectorize attached images as a batch',
-      description:
-        'Trace up to 10 attached PNG, JPEG or WebP images. Use each actual absolute path if the client accepts paths, or each host-provided file_id and download_url if it accepts objects. Returns indexed results or a job to check with get_batch_status. Each successful image costs one credit.',
-      inputSchema: {
-        files: z.array(imageFileSchema).min(1).max(10),
-        smooth: smoothSchema,
-        operation_id: operationId,
-      },
-      annotations: {
-        title: 'Vectorize attached images as a batch',
-        readOnlyHint: false,
-        openWorldHint: true,
-        destructiveHint: false,
-      },
-      _meta: { 'openai/fileParams': ['files'] },
-    },
-    async ({ files, smooth, operation_id }) => {
-      const data = await apiCall('/api/agent/batch', {
-        operation_id: operation_id ?? attachmentOperation('batch', files, smooth),
-        wait_seconds: 8,
-        images: files.map((file) => ({ image_url: file.download_url, file_id: file.file_id })),
-        ...(smooth && smooth !== 'off' ? { smooth } : {}),
-      });
-      return batchResult(data);
-    }
-  );
-
-  // Tool: get batch status
-  registerTool(
-    'get_batch_status',
-    {
-      title: "Check a batch's progress",
-      description: 'Check the status of a batch vectorization job.',
-      inputSchema: {
-        batch_id: z.string().uuid().describe('Batch job ID returned when the batch was submitted'),
-      },
-      annotations: {
-        title: "Check a batch's progress",
-        readOnlyHint: true,
-        openWorldHint: false,
-        destructiveHint: false,
-      },
-    },
-    async ({ batch_id }) => {
-      const data = await apiGet(`/api/agent/batch/${batch_id}`);
-      return batchResult(data);
     }
   );
 

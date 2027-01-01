@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.svgnew/mcp",
   "title": "SVG New",
-  "description": "Convert images to SVG, create icons and export React components.",
-  "version": "1.5.1",
+  "description": "Convert PNG, JPEG and WebP images into editable SVGs you can download.",
+  "version": "1.5.2",
   "websiteUrl": "https://svg.new/mcp",
   "icons": [
     {
@@ -26,7 +26,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@svgnew/mcp",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "transport": {
         "type": "stdio"
       },
